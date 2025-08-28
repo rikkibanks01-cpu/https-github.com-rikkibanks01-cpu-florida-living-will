@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Florida Living Will (Advance Directive)</title>
+  <style>
+    body { font-family: Georgia, serif; line-height: 1.6; max-width: 850px; margin: 20px auto; padding: 20px; }
+    h1 { text-align: center; text-transform: uppercase; margin-bottom: 0; }
+    h3 { margin-top: 1.5em; }
+    label { display: block; margin: 8px 0; }
+    input[type=text], input[type=date], textarea { width: 100%; border: 1px solid #ccc; padding: 6px; font: inherit; }
+    textarea { min-height: 70px; }
+    .section { margin: 20px 0; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+    .buttons { margin: 20px 0; display: flex; gap: 12px; flex-wrap: wrap; }
+    button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    button.primary { background: #111827; color: #fff; }
+    button.secondary { background: #f3f4f6; }
+    canvas { border: 1px solid #ccc; border-radius: 6px; background: #f9f9f9; }
+    pre { background: #111; color: #eee; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>State of Florida<br>Living Will (Advance Directive)</h1>
+
+  <!-- Personal Information -->
+  <div class="section">
+    <label>Date: <input type="date" id="date"></label>
+    <label>Full Name: <input type="text" id="fullName"></label>
+    <label>Date of Birth: <input type="date" id="dob"></label>
+    <label>Street Address: <input type="text" id="address"></label>
+    <label>City: <input type="text" id="city"></label>
+    <label>State: <input type="text" id="state"></label>
+    <label>ZIP: <input type="text" id="zip"></label>
+  </div>
+
+  <!-- Life-Prolonging Treatment -->
+  <div class="section">
+    <h3>Life-Prolonging Treatment</h3>
+    <label><input type="radio" name="care" value="Comfort care only (no life-prolonging treatment)"> Comfort care only</label>
+    <label><input type="radio" name="care" value="Limited treatment (non-invasive measures, short trials permitted)"> Limited treatment</label>
+    <label><input type="radio" name="care" value="Full life-prolonging treatment"> Full treatment</label>
+  </div>
+
+  <!-- Additional Directions -->
+  <div class="section">
+    <h3>Additional Directions</h3>
+    <textarea id="directions" placeholder="Enter wishes about pain relief, feeding tubes, spiritual requests, etc."></textarea>
+  </div>
+
+  <!-- Physicians -->
+  <div class="section">
+    <h3>Physicians</h3>
+    <label>Primary Physician: <input type="text" id="primaryPhys"></label>
+    <label>Phone: <input type="text" id="primaryPhone"></label>
+    <label>Alternate Physician: <input type="text" id="altPhys"></label>
+    <label>Phone: <input type="text" id="altPhone"></label>
+  </div>
+
+  <!-- Organ Donation -->
+  <div class="section">
+    <h3>Organ & Tissue Donation</h3>
+    <label><input type="radio" name="donation" value="Donate any needed organs or tissues"> Donate any needed organs or tissues</label>
+    <label><input type="radio" name="donation" value="Donate only specific items"> Donate only the following: <input type="text" id="donationNotes"></label>
+    <label><input type="radio" name="donation" value="Do not donate"> Do not donate</label>
+  </div>
+
+  <!-- Notarization -->
+  <div class="section">
+    <h3>Notarization</h3>
+    <label>County: <input type="text" id="county" placeholder="Enter County"></label>
+    <label>ID Type & Number (for identification): <input type="text" id="idType" placeholder="Driver’s License, Passport, etc."></label>
+  </div>
+
+  <!-- Signature Canvas -->
+  <div class="section">
+    <h3>Declarant Signature (Draw Below)</h3>
+    <canvas id="signatureCanvas" width="600" height="150"></canvas>
+    <button class="secondary" onclick="clearSignature()">Clear Signature</button>
+  </div>
+
+  <!-- Buttons -->
+  <div class="buttons">
+    <button class="primary" onclick="generatePreview()">Preview Document</button>
+    <button class="secondary" onclick="window.print()">Print</button>
+    <button class="primary" onclick="downloadPDF()">Download as PDF</button>
+  </div>
+
+  <!-- Preview -->
+  <h3>Preview</h3>
+  <pre id="output"></pre>
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const canvas = document.getElementById("signatureCanvas");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+
+    // Signature drawing events
+    canvas.addEventListener("mousedown", e => { drawing = true; ctx.moveTo(e.offsetX, e.offsetY); });
+    canvas.addEventListener("mouseup", () => drawing = false);
+    canvas.addEventListener("mousemove", e => { if(drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+
+    function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    function buildText() {
+      const v = id => document.getElementById(id)?.value || "";
+      const care = document.querySelector("input[name=care]:checked")?.value || "Not selected";
+      const donation = document.querySelector("input[name=donation]:checked")?.value || "Not selected";
+      const donationNotes = v("donationNotes");
+
+      return `
+State of Florida
+Living Will (Advance Directive)
+
+Date: ${v("date")}
+
+I, ${v("fullName")} (born ${v("dob")}), residing at ${v("address")}, ${v("city")}, ${v("state")} ${v("zip")},
+make this declaration to be followed if I become unable to participate in decisions about my medical care.
+This Living Will revokes any prior Living Will executed by me.
+
+1) STATEMENT OF INTENT
+I want my choices below to guide my health-care providers, agents, family, and anyone acting in good faith on my behalf.
+
+2) LIFE-PROLONGING TREATMENT
+${care}
+
+3) ADDITIONAL DIRECTIONS
+${v("directions")}
+
+4) PHYSICIANS
+Primary: ${v("primaryPhys")} – Phone: ${v("primaryPhone")}
+Alternate: ${v("altPhys")} – Phone: ${v("altPhone")}
+
+5) ORGAN & TISSUE DONATION
+${donation}
+Notes: ${donationNotes}
+
+6) EFFECT OF COPY
+A photocopy or electronic copy of this document may be treated as an original.
+
+7) WITNESSES (Required by Florida Law)
+Witness 1: Iman Arlene Banks-Tillman, 4406 Drexel Avenue, Orlando, Florida 32808
+Witness 2: Ian Banks-Tillman, 4406 Drexel Avenue, Orlando, Florida 32808
+
+8) NOTARIZATION (Florida Statutory Acknowledgment)
+State of Florida
+County of ${v("county")}
+
+The foregoing instrument was acknowledged before me this ____ day of __________, 20____,
+by ${v("fullName")}, who is personally known to me or has produced ${v("idType")} as identification.
+Witness my hand and official seal.
+
+__________________________________________
+Notary Public, State of Florida
+My Commission Expires: September 22, 2027
+
+9) SIGNATURES
+Declarant: (see e-signature below)
+
+Date of Expiration: September 22, 2027
+      `;
+    }
+
+    function generatePreview() { document.getElementById("output").textContent = buildText().trim(); }
+
+    async function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "letter" });
+      const text = buildText().trim();
+      const lines = doc.splitTextToSize(text, 500);
+      doc.text(lines, 50, 60);
+
+      // Add signature if drawn
+      const empty = document.createElement("canvas");
+      empty.width = canvas.width;
+      empty.height = canvas.height;
+      if (canvas.toDataURL() !== empty.toDataURL()) {
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = 300;
+        const imgHeight = (canvas.height / canvas.width) * imgWidth;
+        const signatureY = 680; // position under "Declarant"
+        doc.addImage(imgData, 'PNG', 50, signatureY, imgWidth, imgHeight);
+      }
+
+      doc.save("Florida_Living_Will.pdf");
+    }
+  </script>
+</body>
+</html>
+          
